@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>八字排盘</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Hiragino Sans GB','Microsoft YaHei',sans-serif;background:#f5f0e8;color:#2d1a0e;min-height:100vh}
+
+/* ── 顶栏 ── */
+.topbar{background:#8b1a1a;color:#f5e6c8;padding:14px 16px;text-align:center;font-size:20px;letter-spacing:3px;font-weight:bold;position:sticky;top:0;z-index:100}
+
+/* ── 页面切换 ── */
+.page{display:none}.page.active{display:block}
+
+/* ── 输入页 ── */
+.input-wrap{max-width:480px;margin:0 auto;padding:20px 16px 100px}
+.form-label{font-size:13px;color:#6b4c2a;margin-bottom:6px;display:block;font-weight:500}
+.form-group{margin-bottom:16px}
+.form-input{width:100%;padding:12px 14px;border:1px solid #d4b896;border-radius:10px;font-size:16px;background:#fff;color:#2d1a0e;outline:none;appearance:none}
+.form-input:focus{border-color:#8b1a1a;box-shadow:0 0 0 2px rgba(139,26,26,.15)}
+select.form-input{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M6 8L0 0h12z' fill='%236b4c2a'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;padding-right:36px}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn-submit{width:100%;padding:14px;background:#8b1a1a;color:#f5e6c8;border:none;border-radius:10px;font-size:17px;letter-spacing:2px;cursor:pointer;margin-top:8px;font-weight:bold}
+.btn-submit:active{opacity:.85}
+
+/* ── 卡片标题 ── */
+.section-head{text-align:center;padding:20px 0 12px;font-size:13px;letter-spacing:4px;color:#8b4513;position:relative}
+.section-head::before,.section-head::after{content:'';display:inline-block;width:30px;height:1px;background:#c4a265;vertical-align:middle;margin:0 8px}
+
+/* ── 结果页 ── */
+.result-wrap{max-width:480px;margin:0 auto;padding:16px 16px 100px}
+
+.profile-card{background:#fff;border-radius:14px;padding:18px 16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.profile-name{font-size:22px;font-weight:bold;color:#2d1a0e;margin-bottom:6px}
+.profile-dates{font-size:13px;color:#6b4c2a;margin-bottom:10px}
+.profile-dates span{margin-right:8px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{background:#fdf0e0;border:1px solid #d4b896;border-radius:20px;padding:4px 12px;font-size:12px;color:#6b4c2a}
+
+/* ── 四柱 ── */
+.pillars-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.pillar-card{background:#fff;border-radius:12px;padding:12px 6px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.pillar-label{font-size:11px;color:#999;margin-bottom:8px;display:block}
+.pillar-gan{margin-bottom:6px}
+.gan-char{font-size:26px;font-weight:bold;color:#8b1a1a;display:block;line-height:1.2}
+.gan-info{font-size:10px;color:#6b4c2a;display:block}
+.pillar-divider{height:1px;background:#f0e0cc;margin:6px 4px}
+.pillar-zhi{margin-top:6px}
+.zhi-char{font-size:26px;font-weight:bold;color:#1a4a8b;display:block;line-height:1.2}
+.zhi-info{font-size:10px;color:#6b4c2a;display:block}
+.pillar-empty .zhi-char,.pillar-empty .gan-char{color:#ccc;font-size:20px}
+
+/* ── 五行 ── */
+.wuxing-card{background:#fff;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.wx-row{display:flex;align-items:center;margin-bottom:10px}
+.wx-row:last-child{margin-bottom:0}
+.wx-name{width:22px;font-size:15px;font-weight:bold}
+.wx-bar-bg{flex:1;height:10px;background:#f0e8df;border-radius:5px;margin:0 10px;overflow:hidden}
+.wx-bar{height:100%;border-radius:5px;transition:width .4s}
+.wx-count{font-size:12px;color:#888;width:30px;text-align:right}
+
+/* ── 解读 ── */
+.analysis-wrap{background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.08);margin-bottom:14px}
+.analysis-item{border-bottom:1px solid #f5ede3}
+.analysis-item:last-child{border-bottom:none}
+.analysis-header{display:flex;align-items:center;padding:14px 16px;cursor:pointer;user-select:none}
+.analysis-num{width:22px;height:22px;background:#8b1a1a;color:#fff;border-radius:50%;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-right:10px}
+.analysis-title{flex:1;font-size:14px;font-weight:500;color:#2d1a0e}
+.analysis-arrow{font-size:18px;color:#c4a265;transition:transform .25s;display:inline-block}
+.analysis-arrow.open{transform:rotate(90deg)}
+.analysis-body{max-height:0;overflow:hidden;transition:max-height .3s ease}
+.analysis-body.open{max-height:2000px}
+.analysis-content{display:block;padding:0 16px 16px;font-size:14px;line-height:1.9;color:#3d2a1a;white-space:pre-wrap;word-break:break-all}
+
+.no-data{text-align:center;padding:30px;color:#999;font-size:14px}
+
+/* ── 底部按钮 ── */
+.footer-bar{position:fixed;bottom:0;left:0;right:0;padding:12px 16px 20px;background:rgba(245,240,232,.95);backdrop-filter:blur(10px);border-top:1px solid #e8d8c0}
+.btn-back{width:100%;max-width:480px;margin:0 auto;display:block;padding:13px;background:#8b1a1a;color:#f5e6c8;border:none;border-radius:10px;font-size:16px;letter-spacing:2px;cursor:pointer;font-weight:bold}
+.btn-back:active{opacity:.85}
+
+/* ── 加载提示 ── */
+.loading{text-align:center;padding:60px;color:#6b4c2a;font-size:16px}
+</style>
+</head>
+<body>
+
+<div class="topbar">八 字 排 盘</div>
+
+<!-- 输入页 -->
+<div id="page-input" class="page active">
+  <div class="input-wrap">
+    <div class="section-head">填写信息</div>
+
+    <div class="form-group">
+      <label class="form-label">姓名（可选）</label>
+      <input class="form-input" id="inp-name" type="text" placeholder="请输入姓名">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">出生年份</label>
+      <select class="form-input" id="inp-year"></select>
+    </div>
+
+    <div class="row-2">
+      <div class="form-group">
+        <label class="form-label">月</label>
+        <select class="form-input" id="inp-month"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">日</label>
+        <select class="form-input" id="inp-day"></select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">出生时辰（不知道可选"不知道"）</label>
+      <select class="form-input" id="inp-hour"></select>
+    </div>
+
+    <button class="btn-submit" onclick="doSubmit()">起 卦 排 盘</button>
+  </div>
+</div>
+
+<!-- 结果页 -->
+<div id="page-result" class="page">
+  <div class="result-wrap">
+    <div class="section-head">命主信息</div>
+    <div class="profile-card">
+      <div class="profile-name" id="r-name"></div>
+      <div class="profile-dates">
+        <span id="r-solar"></span>
+        <span id="r-lunar"></span>
+      </div>
+      <div class="tags" id="r-tags"></div>
+    </div>
+
+    <div class="section-head">四柱八字</div>
+    <div class="pillars-grid" id="r-pillars"></div>
+
+    <div class="section-head">五行强弱</div>
+    <div class="wuxing-card" id="r-wuxing"></div>
+
+    <div class="section-head">命盘解读</div>
+    <div id="r-analysis"></div>
+  </div>
+
+  <div class="footer-bar">
+    <button class="btn-back" onclick="goBack()">重 新 排 盘</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════
+// 1. 八字计算
+// ═══════════════════════════════════
+const TIAN_GAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸']
+const DI_ZHI   = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥']
+const GAN_WX   = ['木','木','火','火','土','土','金','金','水','水']
+const ZHI_WX   = ['水','土','木','木','土','火','火','土','金','金','土','水']
+const GAN_YY   = ['阳','阴','阳','阴','阳','阴','阳','阴','阳','阴']
+const ZHI_YY   = ['阳','阴','阳','阴','阳','阴','阳','阴','阳','阴','阳','阴']
+const SHENGXIAO= ['鼠','牛','虎','兔','龙','蛇','马','羊','猴','鸡','狗','猪']
+const WX_COLORS= {木:'#3d7a3d',火:'#c0392b',土:'#a0783c',金:'#7a7a5a',水:'#2a5a8a'}
+
+// 年柱（立春界：约2月4日）
+function getYearPillar(y,m,d){
+  let yr=y; if(m<2||(m===2&&d<4)) yr--
+  const gi=((yr-4)%10+10)%10, zi=((yr-4)%12+12)%12
+  return {gan:TIAN_GAN[gi],zhi:DI_ZHI[zi],gi,zi,label:'年柱'}
+}
+
+// 月柱（节气简化）
+const JIEQI=[6,4,6,5,6,6,7,7,8,8,7,7]
+const MONTH_GAN_START=[2,4,6,8,0,2,4,6,8,0]
+function getMonthPillar(yearGi,m,d){
+  const threshold=JIEQI[m-1]
+  let lm = d<threshold ? m-2 : m-1
+  const zi=((lm+10)%12+2)%12
+  const startGan=MONTH_GAN_START[yearGi]
+  const offset=(zi-2+12)%12
+  const gi=(startGan+offset)%10
+  return {gan:TIAN_GAN[gi],zhi:DI_ZHI[zi],gi,zi,label:'月柱'}
+}
+
+// 日柱（1900-01-01 = 甲戌 index 10）
+const BASE_MS=new Date(1900,0,1).getTime()
+const BASE_IDX=10
+function getDayPillar(y,m,d){
+  const diff=Math.floor((new Date(y,m-1,d).getTime()-BASE_MS)/86400000)
+  const idx=((BASE_IDX+diff)%60+60)%60
+  const gi=idx%10, zi=idx%12
+  return {gan:TIAN_GAN[gi],zhi:DI_ZHI[zi],gi,zi,label:'日柱'}
+}
+
+// 时柱
+const HOUR_GAN_START=[0,2,4,6,8,0,2,4,6,8]
+const SHI_CHEN_RANGE=['23-01','01-03','03-05','05-07','07-09','09-11','11-13','13-15','15-17','17-19','19-21','21-23']
+function getHourPillar(dayGi,hour){
+  const zi = hour===23 ? 0 : Math.floor((hour+1)/2)
+  const gi=(HOUR_GAN_START[dayGi]+zi)%10
+  return {gan:TIAN_GAN[gi],zhi:DI_ZHI[zi],gi,zi,label:'时柱',range:SHI_CHEN_RANGE[zi]}
+}
+
+function countWuxing(pillars){
+  const c={木:0,火:0,土:0,金:0,水:0}
+  pillars.forEach(p=>{c[GAN_WX[p.gi]]++;c[ZHI_WX[p.zi]]++})
+  return c
+}
+
+function calcBazi(year,month,day,hour){
+  const yp=getYearPillar(year,month,day)
+  const mp=getMonthPillar(yp.gi,month,day)
+  const dp=getDayPillar(year,month,day)
+  const hp=hour>=0 ? getHourPillar(dp.gi,hour) : null
+  const pillars=[yp,mp,dp,...(hp?[hp]:[]) ]
+  return {yearPillar:yp,monthPillar:mp,dayPillar:dp,hourPillar:hp,
+          wuxing:countWuxing(pillars),shengxiao:SHENGXIAO[yp.zi]}
+}
+
+// 农历简化（仅显示月日，用于参考）
+function lunarApprox(y,m,d){
+  // 简化：不做精确农历，仅给公历备注
+  return ''
+}
+
+// ═══════════════════════════════════
+// 2. 初始化表单
+// ═══════════════════════════════════
+window.addEventListener('DOMContentLoaded', ()=>{
+  const now=new Date()
+  const cy=now.getFullYear()
+  const ySel=document.getElementById('inp-year')
+  for(let y=1900;y<=cy;y++){
+    const o=document.createElement('option')
+    o.value=y; o.textContent=y+'年'; ySel.appendChild(o)
+  }
+  ySel.value=cy-30
+
+  const mSel=document.getElementById('inp-month')
+  for(let m=1;m<=12;m++){
+    const o=document.createElement('option'); o.value=m; o.textContent=m+'月'; mSel.appendChild(o)
+  }
+
+  const dSel=document.getElementById('inp-day')
+  for(let d=1;d<=31;d++){
+    const o=document.createElement('option'); o.value=d; o.textContent=d+'日'; dSel.appendChild(o)
+  }
+
+  const hSel=document.getElementById('inp-hour')
+  const hOpt=document.createElement('option'); hOpt.value=-1; hOpt.textContent='不知道'; hSel.appendChild(hOpt)
+  for(let h=0;h<=23;h++){
+    const o=document.createElement('option'); o.value=h; o.textContent=h+':00'; hSel.appendChild(o)
+  }
+})
+
+// ═══════════════════════════════════
+// 3. 提交 & 渲染
+// ═══════════════════════════════════
+let PILLAR_DATA=null
+
+async function loadData(){
+  if(PILLAR_DATA) return PILLAR_DATA
+  const r=await fetch('data/pillars.json')
+  PILLAR_DATA=await r.json()
+  return PILLAR_DATA
+}
+
+async function doSubmit(){
+  const name=document.getElementById('inp-name').value.trim()||'命主'
+  const year=parseInt(document.getElementById('inp-year').value)
+  const month=parseInt(document.getElementById('inp-month').value)
+  const day=parseInt(document.getElementById('inp-day').value)
+  const hour=parseInt(document.getElementById('inp-hour').value)
+
+  // 日期合法性
+  const maxD=new Date(year,month,0).getDate()
+  if(day>maxD){ alert('日期不合法，请检查'); return }
+
+  const bazi=calcBazi(year,month,day,hour)
+  const data=await loadData()
+
+  // 命主信息
+  document.getElementById('r-name').textContent=name
+  document.getElementById('r-solar').textContent=`公历 ${year}年${month}月${day}日`
+
+  const tags=document.getElementById('r-tags')
+  tags.innerHTML=''
+  const tagList=[
+    `生肖${bazi.shengxiao}`,
+    `日主 ${bazi.dayPillar.gan}（${GAN_YY[bazi.dayPillar.gi]}${GAN_WX[bazi.dayPillar.gi]}）`
+  ]
+  if(hour>=0) tagList.push(`时辰 ${DI_ZHI[bazi.hourPillar.zi]}时 ${bazi.hourPillar.range}时`)
+  tagList.forEach(t=>{ const el=document.createElement('span'); el.className='tag'; el.textContent=t; tags.appendChild(el) })
+
+  // 四柱
+  const pGrid=document.getElementById('r-pillars')
+  pGrid.innerHTML=''
+  const allPillars=[bazi.yearPillar,bazi.monthPillar,bazi.dayPillar]
+  if(bazi.hourPillar) allPillars.push(bazi.hourPillar)
+  else allPillars.push(null) // 占位
+  allPillars.forEach(p=>{
+    const card=document.createElement('div')
+    card.className='pillar-card'+(p?'':' pillar-empty')
+    if(p){
+      card.innerHTML=`
+        <span class="pillar-label">${p.label}</span>
+        <div class="pillar-gan">
+          <span class="gan-char">${p.gan}</span>
+          <span class="gan-info">${GAN_YY[p.gi]}${GAN_WX[p.gi]}</span>
+        </div>
+        <div class="pillar-divider"></div>
+        <div class="pillar-zhi">
+          <span class="zhi-char">${p.zhi}</span>
+          <span class="zhi-info">${ZHI_YY[p.zi]}${ZHI_WX[p.zi]}</span>
+        </div>`
+    } else {
+      card.innerHTML=`<span class="pillar-label">时柱</span><span class="gan-char">?</span><div class="pillar-divider"></div><span class="zhi-char">?</span>`
+    }
+    pGrid.appendChild(card)
+  })
+
+  // 五行
+  const wx=bazi.wuxing
+  const total=Object.values(wx).reduce((a,b)=>a+b,0)
+  const wxDiv=document.getElementById('r-wuxing')
+  wxDiv.innerHTML=''
+  ;['木','火','土','金','水'].forEach(el=>{
+    const cnt=wx[el], pct=Math.round(cnt/total*100)
+    const row=document.createElement('div'); row.className='wx-row'
+    row.innerHTML=`
+      <span class="wx-name" style="color:${WX_COLORS[el]}">${el}</span>
+      <div class="wx-bar-bg"><div class="wx-bar" style="width:${pct}%;background:${WX_COLORS[el]}"></div></div>
+      <span class="wx-count">${cnt}个</span>`
+    wxDiv.appendChild(row)
+  })
+
+  // 解读
+  const dayKey=bazi.dayPillar.gan+bazi.dayPillar.zhi
+  const sections=data[dayKey]||[]
+  const aDiv=document.getElementById('r-analysis')
+  aDiv.innerHTML=''
+  if(!sections.length){
+    aDiv.innerHTML='<div class="no-data">该日柱解读内容即将收录，敬请期待。</div>'
+  } else {
+    const wrap=document.createElement('div'); wrap.className='analysis-wrap'
+    sections.forEach((s,i)=>{
+      const item=document.createElement('div'); item.className='analysis-item'
+      item.innerHTML=`
+        <div class="analysis-header" onclick="toggleSection(this)">
+          <span class="analysis-num">${i+1}</span>
+          <span class="analysis-title">${s.title}</span>
+          <span class="analysis-arrow">›</span>
+        </div>
+        <div class="analysis-body">
+          <span class="analysis-content">${escHtml(s.content)}</span>
+        </div>`
+      wrap.appendChild(item)
+    })
+    aDiv.appendChild(wrap)
+    // 默认展开第一节
+    const firstHeader=wrap.querySelector('.analysis-header')
+    if(firstHeader) toggleSection(firstHeader)
+  }
+
+  // 切页
+  document.getElementById('page-input').classList.remove('active')
+  document.getElementById('page-result').classList.add('active')
+  window.scrollTo(0,0)
+}
+
+function toggleSection(header){
+  const body=header.nextElementSibling
+  const arrow=header.querySelector('.analysis-arrow')
+  const isOpen=body.classList.contains('open')
+  body.classList.toggle('open',!isOpen)
+  arrow.classList.toggle('open',!isOpen)
+}
+
+function goBack(){
+  document.getElementById('page-result').classList.remove('active')
+  document.getElementById('page-input').classList.add('active')
+  window.scrollTo(0,0)
+}
+
+function escHtml(t){
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+}
+</script>
+</body>
+</html>
